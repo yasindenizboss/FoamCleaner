@@ -1,0 +1,34 @@
+node_modules/
+.DS_Store
+.build/
+# Generated distributions and local media
+/*.html
+*.apk
+*.aab
+*.ipa
+*.mp4
+*.webm
+/ekranlar/
+*.log
+.idea/
+.vscode/
+# Private configuration and signing
+.env
+.env.*
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+*.cer
+*.jks
+*.keystore
+*.mobileprovision
+*.provisionprofile
+key.properties
+keystore.properties
+local.properties
+google-services.json
+GoogleService-Info.plist
+credentials*.json
+secrets.*

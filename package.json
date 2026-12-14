@@ -1,0 +1,30 @@
+{
+  "name": "oyun",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node test.cjs",
+    "start": "python3 -m http.server 8173 -d www",
+    "bundle": "node standalone.cjs && cap copy"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "playwright": "^1.66.0"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/cli": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/ios": "^7.6.11",
+    "@fontsource-variable/nunito": "^5.3.1",
+    "lucide-static": "^1.91.0"
+  },
+  "overrides": {
+    "tar": "8.1.8"
+  }
+}
