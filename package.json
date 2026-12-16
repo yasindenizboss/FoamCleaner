@@ -21,6 +21,7 @@
     "@capacitor/cli": "^7.6.11",
     "@capacitor/core": "^7.6.11",
     "@capacitor/ios": "^7.6.11",
+    "@fontsource-variable/baloo-2": "^5.3.1",
     "@fontsource-variable/nunito": "^5.3.1",
     "lucide-static": "^1.91.0"
   },
