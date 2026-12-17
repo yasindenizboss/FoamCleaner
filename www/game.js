@@ -179,81 +179,28 @@ function start(n,d,stain,fee,target){
  selectTool(0);tick(game)
  if(!s.seen){s.seen=1;save();howTo()}
 }
-// Kirli halı: temiz halının üstüne katman katman gerçekçi kir (oyun ve ana menü önce/sonra ortak)
-// 1 solma, 2 bulutsu kir ve basılan orta yolda aşınma, 3 lekeye özgü izler (halı dokusu altından görünür), 4 toz zerrecikleri
-// lv 0..1: bölüm ilerledikçe solma, kir yoğunluğu ve iz sayısı artar. Renkler toprak tonlarında, yeşil ve doygun renk yok.
-const stainInk=['#5a4330','#6e4a2c','#3d4f7a','#5e5a36','#9a3b24','#4e3323']
-function blobPath(g,x,y,r,rnd,k=14){
- const p=Array.from({length:k},(_,i)=>{const a=i/k*6.283,rr=r*(.6+rnd()*.55);return [x+Math.cos(a)*rr,y+Math.sin(a)*rr*(.7+rnd()*.35)]})
- const mid=(i)=>{const a=p[i%k],b=p[(i+1)%k];return [(a[0]+b[0])/2,(a[1]+b[1])/2]}
- g.beginPath();g.moveTo(...mid(0));for(let i=1;i<=k;i++)g.quadraticCurveTo(...p[i%k],...mid(i));g.closePath()
-}
+// Kirli halı (oyun ve ana menü ortak): koyu kir tabakası, yumuşak kenarlı leke bulutları ve aralarına serpilmiş benekler
+// lv 0..1: bölüm ilerledikçe tabaka koyulaşır, bulut sayısı artar, başka leke türleri kendi köşesinde belirir
+const stainInk=['#38200b','#56250e','#254797','#344a0b','#8b210e','#331708']
 function dirtyRug(base,seed,stain,lv=.5){
- const c=canvas(),g=c.getContext('2d'),rnd=random(seed),col=stainInk[stain]
- g.drawImage(base,0,0);g.save();g.beginPath();g.rect(10,32,580,636);g.clip()
- g.globalCompositeOperation='saturation';g.globalAlpha=.16+lv*.26;g.fillStyle='#808080';g.fillRect(0,0,W,H)
- g.globalCompositeOperation='multiply'
- for(const [w,h,al] of [[18,21,.5],[54,62,.28]]){
-  const nz=document.createElement('canvas');nz.width=w;nz.height=h;const nc=nz.getContext('2d'),img=nc.createImageData(w,h)
-  for(let i=0;i<img.data.length;i+=4){const v=rnd();img.data[i]=150-v*70;img.data[i+1]=128-v*62;img.data[i+2]=100-v*52;img.data[i+3]=255}
-  nc.putImageData(img,0,0);g.globalAlpha=al*(.35+lv*.6);g.imageSmoothingEnabled=true;g.drawImage(nz,10,32,580,636)
+ const c=canvas(),g=c.getContext('2d'),marks=canvas(),mg=marks.getContext('2d'),rnd=random(seed);c.marks=marks
+ g.drawImage(base,0,0)
+ for(const q of [g,mg]){q.save();q.beginPath();q.rect(10,32,580,636);q.clip()}
+ g.globalAlpha=.3+lv*.2;g.fillStyle='#362419';g.fillRect(10,32,580,636);g.globalAlpha=1
+ const cloud=(q,x,y,r,col,core,specks)=>{
+  const f=q.createRadialGradient(x,y,0,x,y,r);f.addColorStop(0,col+core);f.addColorStop(1,col+'00');q.fillStyle=f;q.fillRect(x-r,y-r,r*2,r*2)
+  q.fillStyle=col+'aa';for(let k=0;k<specks;k++){q.beginPath();q.arc(x+(rnd()-rnd())*r,y+(rnd()-rnd())*r,1+rnd()*4,0,7);q.fill()}
  }
- const wear=g.createRadialGradient(300,400,40,300,400,330);wear.addColorStop(0,'#8a7258');wear.addColorStop(1,'#8a725800')
- g.globalAlpha=.2+lv*.35;g.fillStyle=wear;g.fillRect(0,0,W,H)
- const R=()=>10+rnd()*580,Y=()=>32+rnd()*636
- // Bölge bölge farklı kirler: ana leke halının geneline yayılır, bölüm ilerledikçe 1-3 ek leke türü kendi köşesinde toplanır
- const kinds=[stain],extra=lv<.12?0:lv<.4?1:lv<.7?2:3
- for(let i=0;kinds.length<1+extra&&i<30;i++){const k=Math.floor(rnd()*6);if(!kinds.includes(k))kinds.push(k)}
- const zones=[[180,200],[420,230],[190,500],[410,520]].sort(()=>rnd()-.5)
- const all=canvas(),ag=all.getContext('2d');c.marks=all
- kinds.forEach((stain,z)=>{
- const col=stainInk[stain],[zx,zy]=zones[z%4],m=canvas(),mg=m.getContext('2d'),n=z?2+Math.round(lv*2):2+Math.round(lv*(extra?4:6))
- const R=z?()=>Math.min(585,Math.max(15,zx+(rnd()+rnd()-1)*170)):()=>10+rnd()*580,Y=z?()=>Math.min(663,Math.max(37,zy+(rnd()+rnd()-1)*190)):()=>32+rnd()*636
- mg.fillStyle=col;mg.strokeStyle=col
- const splat=(x,y,r,k)=>{for(let j=0;j<k;j++){const a=rnd()*6.283,dd=r*(1+rnd()*1.6),s=1.5+rnd()*r*.11;mg.beginPath();mg.ellipse(x+Math.cos(a)*dd,y+Math.sin(a)*dd,s*(1+rnd()*1.5),s,a,0,7);mg.fill()}}
- if(stain===0){
-  for(let t=0;t<1+Math.round(lv*2);t++){
-   let x=R(),y=Y(),ang=rnd()*6.283
-   for(let st=0;st<7;st++){
-    const side=st%2?1:-1,px=x+Math.cos(ang+1.57)*side*18,py=y+Math.sin(ang+1.57)*side*18
-    mg.save();mg.translate(px,py);mg.rotate(ang+1.57);mg.globalAlpha=(.95-st*.06)*(.7+rnd()*.3)
-    mg.beginPath();mg.ellipse(0,-12,16,26,0,0,7);mg.fill();mg.beginPath();mg.ellipse(0,26,13,13,0,0,7);mg.fill()
-    mg.globalCompositeOperation='destination-out';mg.lineWidth=2.5;for(let l=-26;l<30;l+=7){mg.beginPath();mg.moveTo(-14,l);mg.lineTo(14,l+2);mg.stroke()}
-    mg.globalCompositeOperation='source-over';mg.restore()
-    x+=Math.cos(ang)*58;y+=Math.sin(ang)*58;ang+=(rnd()-.5)*.35
-   }
-  }
-  for(let i=0;i<n*2;i++){const x=R(),y=Y();mg.globalAlpha=.8;blobPath(mg,x,y,10+rnd()*20,rnd);mg.fill();splat(x,y,14,12)}
- }
- if(stain===1||stain===4){
-  for(let i=0;i<n;i++){
-   const x=R(),y=Y(),r=26+rnd()*42
-   mg.globalAlpha=stain===1?.6:.7;blobPath(mg,x,y,r,rnd);mg.fill()
-   mg.globalAlpha=.9;mg.lineWidth=3.5;mg.stroke();splat(x,y,r*.6,stain===4?18:8)
-   if(stain===1&&i%2===0){mg.globalAlpha=.6;mg.lineWidth=6;mg.beginPath();mg.arc(R(),Y(),30+rnd()*8,0,7);mg.stroke()}
-  }
- }
- if(stain===2){
-  for(let i=0;i<n;i++){const x=R(),y=Y(),r=16+rnd()*26;mg.globalAlpha=.85;blobPath(mg,x,y,r,rnd,10);mg.fill();splat(x,y,r,26)}
- }
- if(stain===3){
-  for(let i=0;i<n+1;i++){
-   const x=R(),y=Y(),ang=rnd()*6.283,len=80+rnd()*90
-   mg.lineCap='round'
-   for(let j=0;j<34;j++){const o=(rnd()-.5)*34,sx=x+Math.cos(ang+1.57)*o,sy=y+Math.sin(ang+1.57)*o,l=len*(.4+rnd()*.6)
-    mg.globalAlpha=.24+rnd()*.26;mg.lineWidth=2+rnd()*5;mg.beginPath();mg.moveTo(sx,sy);mg.lineTo(sx+Math.cos(ang)*l,sy+Math.sin(ang)*l);mg.stroke()}
-  }
- }
- if(stain===5){
-  for(let i=0;i<n;i++){const x=R(),y=Y();mg.globalAlpha=.5;blobPath(mg,x,y,24+rnd()*32,rnd);mg.fill()
-   mg.globalAlpha=.85;for(let j=0;j<30;j++){blobPath(mg,x+(rnd()-.5)*110,y+(rnd()-.5)*110,1.5+rnd()*3.5,rnd,6);mg.fill()}}
- }
- g.globalAlpha=1;g.globalCompositeOperation=stain===2?'source-over':'multiply';g.drawImage(m,0,0);ag.drawImage(m,0,0)
- })
- g.globalCompositeOperation='source-over';g.fillStyle='#3a2a1a'
- for(let i=0,k=300+lv*900;i<k;i++){g.globalAlpha=.15+rnd()*.3;g.fillRect(R(),Y(),1+rnd()*1.6,1+rnd()*1.6)}
- g.restore()
- g.globalAlpha=1;g.globalCompositeOperation='destination-in';g.drawImage(base,0,0);g.globalCompositeOperation='source-over'
+ for(let k=0,n=30+Math.round(lv*30);k<n;k++)cloud(g,10+rnd()*580,32+rnd()*636,25+rnd()*94,stainInk[stain],'b8',60)
+ // İnatçı lekeler: daha koyu ve sık benekli bulutlar; ayrı katmanda tutulur çünkü yalnız bunlar fazladan iş ister
+ const spot=(x,y,r,col)=>{cloud(mg,x,y,r,col,'ff',70);cloud(mg,x,y,r*.7,col,'e0',30)}
+ for(let k=0,n=3+Math.round(lv*5);k<n;k++)spot(50+rnd()*500,72+rnd()*556,34+rnd()*36,stainInk[stain])
+ const kinds=[stain],zones=[[180,200],[420,230],[190,500],[410,520]].sort(()=>rnd()-.5),extra=lv<.12?0:lv<.4?1:lv<.7?2:3
+ for(let k=0;kinds.length<1+extra&&k<30;k++){const v=Math.floor(rnd()*6);if(!kinds.includes(v))kinds.push(v)}
+ kinds.slice(1).forEach((v,z)=>{const [zx,zy]=zones[z];for(let k=0;k<2;k++)spot(zx+(rnd()-.5)*150,zy+(rnd()-.5)*170,30+rnd()*34,stainInk[v])})
+ mg.restore();g.drawImage(marks,0,0);g.restore()
+ // Kir halının dışına taşmaz
+ for(const q of [g,mg]){q.globalCompositeOperation='destination-in';q.drawImage(base,0,0);q.globalCompositeOperation='source-over'}
  return c
 }
 // Ana menü önce/sonra: doğal çamur kiri, köpük dalgasıyla yumuşak geçiş; kendiliğinden, uçlarda bekleyerek gidip gelir
