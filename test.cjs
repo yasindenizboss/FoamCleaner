@@ -5,14 +5,17 @@ const b=await chromium.launch(),p=await b.newPage({viewport:{width:390,height:84
 p.setDefaultTimeout(4000)
 p.on('pageerror',e=>console.log(e))
 const tap=t=>p.getByText(t,{exact:true}).last().tap(),snap=async name=>{await p.waitForTimeout(180);await p.screenshot({path:'.build/'+name+'.png'})}
+// Oyun saati 3 kat hızlı: aletlerin hız sınırı testi uzatmasın
+await p.addInitScript(()=>{const now=performance.now.bind(performance);performance.now=()=>now()*3})
 await p.goto('http://localhost:8173');await snap('home')
-await tap('Bölümler');await snap('map');await tap('1');await snap('order');await tap('Kabul et');await snap('wash')
-for(let i=0;i<4;i++){
+await tap('Bölümler');await snap('map');await tap('1');await snap('order');await tap('Başla');await snap('howto');await tap('Anladım');await snap('wash')
+for(let i=0;i<25&&await p.locator('.floor').count();i++){
 const r=await p.locator('.floor canvas').boundingBox()
 await p.mouse.move(r.x+20,r.y+20);await p.mouse.down()
-for(let j=0;j<10;j++){let y=r.y+r.height*(j+.5)/10;await p.mouse.move(r.x+18,y);await p.mouse.move(r.x+r.width-18,y,{steps:2});if(i===0&&j===3)await snap('foam')}
+for(let j=0;j<14&&await p.locator('.floor').count();j++){let y=r.y+r.height*(j+.5)/14;await p.mouse.move(r.x+18,y);await p.mouse.move(r.x+r.width-18,y,{steps:8});if(i===0&&j===3)await snap('foam')}
 await p.mouse.up();await p.waitForTimeout(130)
 console.log(await p.locator('main').innerText())
 }
-await snap('end');await tap('Ana menü');await tap('Mağaza');await tap('150 ₺');await snap('shop');await p.locator('dialog button').first().tap();await tap('Çevir');await tap('Ücretsiz çevir');await tap('Harika');await p.reload();await tap('Gör');await snap('wheel');await b.close()
+await p.getByText('Puzzle parçası buldun!',{exact:true}).waitFor();await snap('end');await p.locator('.found').tap();await p.getByText('Eksik parça: Bölüm 2, 3, 4',{exact:true}).waitFor();await snap('piece')
+await p.evaluate(()=>{s.stars=[1,1,1,1];collection()});await snap('motifs');await tap('Elibelinde');await p.getByText('Analık, doğurganlık ve bereket',{exact:true}).waitFor();await snap('card');await p.locator('dialog button').first().tap();await tap('Ana menü');await tap('Mağaza');await tap('150 ₺');await snap('shop');await p.locator('dialog button').first().tap();await p.locator('.wheelbtn').tap();await tap('Ücretsiz çevir');await p.getByText('Harika',{exact:true}).tap({timeout:8000});await p.reload();await p.locator('.wheelbtn').tap();await snap('wheel');await b.close()
 })().catch(e=>{console.log(e);process.exit(1)})

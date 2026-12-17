@@ -11,7 +11,7 @@ npm start
 
 Oyna ile sipariş al. Parmağını halıda gezdirerek sabunu yay, köpüğü fırçala, durula ve kurut. Her aşamada alanın %97’si bitince araç otomatik değişir. Sonuç ekranında önceki halini görmek için halıya basılı tut.
 
-Mağazadan araçları geliştir. Son seviye otomatik çalışır. Su ve enerji zamanla yenilenir. Su bittiğinde süre ve durulama durur. 20 ₺ karşılığında depoyu doldurabilir veya ücretsiz su yenilenmesini bekleyebilirsin. Sabun biterse daha dar alanla çalışmaya devam edebilirsin. Ana menüde işletme adına dokunarak Ahmet’i işe alabilir, günlük görevi ve biriken kazancı alabilirsin. Çark yerel takvime göre gece yarısında yenilenir.
+Mağazadan araçları geliştir. Son seviye otomatik çalışır. Su ve enerji zamanla yenilenir. Su bittiğinde süre ve durulama durur. 20 ₺ karşılığında depoyu doldurabilir veya ücretsiz su yenilenmesini bekleyebilirsin. Sabun bitince de iş ve süre durur; 40 ₺ ile sabun alabilir veya bir dakika bekleyip ücretsiz sabunla sürdürebilirsin. Her yeni bölüm bir puzzle parçası verir; dört parça bir dokuma motifinin kartını açar (Motifler). Ana menüde işletme adına dokunarak Ahmet’i işe alabilir, günlük görevi ve biriken kazancı alabilirsin. Çark yerel takvime göre gece yarısında yenilenir.
 
 ## Geliştirme
 
