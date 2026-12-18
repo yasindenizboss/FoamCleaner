@@ -24,7 +24,7 @@ const btn=(label,action,cls='')=>'<button class="'+cls+'" onclick="'+action+'">'
 const row=(a,b,c='')=>'<div class="row"><div>'+a+'<small>'+c+'</small></div>'+b+'</div>'
 const balance=()=>'<span class="pill">'+coin+s.cash.toLocaleString('tr-TR')+'</span>'
 const card=(icon,title,sub,right='',extra='')=>'<div class="card">'+(icon?'<span class="ico">'+icon+'</span>':'')+'<div class="txt"><b>'+title+'</b>'+(sub?'<small>'+sub+'</small>':'')+extra+'</div>'+right+'</div>'
-const price=(cost,action,label='')=>btn(label+cost.toLocaleString('tr-TR')+' ₺',action,'buy'+(s.cash<cost?' poor':''))
+const price=(cost,action,label='',icon=false)=>btn(label+cost.toLocaleString('tr-TR')+(icon?coin.replace('class="art coin3d"','class="art coin3d" aria-hidden="true"').replace('alt="₺"','alt=""'):' ₺'),action,'buy'+(s.cash<cost?' poor':''))
 const meter=(v,low=false)=>'<i class="meter'+(low?' low':'')+'"><b style="width:'+Math.max(0,Math.min(100,v))+'%"></b></i>'
 const dots=(n,max=5)=>'<span class="dots">'+Array.from({length:max},(_,i)=>'<i class="'+(i<n?'on':'')+'"></i>').join('')+'</span>'
 const toggle=(on,action,label='')=>'<button class="switch'+(on?' on':'')+'" role="switch" aria-checked="'+!!on+'"'+(label?' aria-label="'+label+'"':'')+' onclick="'+action+'"><i></i></button>'
@@ -126,9 +126,9 @@ function shop(tab=0){
  const tabs='<div class="tabs" role="tablist">'+tabNames.map((t,i)=>'<button role="tab" aria-selected="'+(i===tab)+'" class="'+(i===tab?'on':'')+'" onclick="shop('+i+')">'+A(i?'package':'tools')+t+'</button>').join('')+'</div>'
  // İki sekme aynı hücrede üst üste durur: pencere yüksekliği sekmeler arasında zıplamaz
  const toolList=gear.map((g,i)=>{const l=s.levels[i]
-  return card(A(toolArt[i]),g[l],'',l===4?'<span class="badge">Maks.</span>':price(costs[l],'upgrade('+i+')'),'<span class="lvl">'+dots(l+1)+'<em>'+(l+1)+'/5</em></span><small>'+(l<4?'→ '+g[l+1]:'Otomatik temizler')+'</small>')}).join('')
+  return card(A(toolArt[i]),g[l],'',l===4?'<span class="badge">Maks.</span>':price(costs[l],'upgrade('+i+')','',true),'<span class="lvl">'+dots(l+1)+'<em>'+(l+1)+'/5</em></span><small>'+(l<4?'→ '+g[l+1]:'Otomatik temizler')+'</small>')}).join('')
  const supplyList='<div class="grid">'+supplies.map(([k,n,ic,c,act],i)=>{const v=Math.ceil(s[k]),full=i&&v>=100
-  return '<div class="tile"><div class="th"><span class="ico">'+A(ic)+'</span><div><b>'+n+'</b><em>%'+v+'</em></div></div>'+meter(v,v<20)+(full?'<button class="done" disabled>'+I('check')+'Dolu</button>':price(c,'buy('+i+')',act))+'</div>'}).join('')+'</div>'
+  return '<div class="tile"><div class="th"><span class="ico">'+A(ic)+'</span><div><b>'+n+'</b><em>%'+v+'</em></div></div>'+meter(v,v<20)+(full?'<button class="done" disabled>'+I('check')+'Dolu</button>':price(c,'buy('+i+')',act,true))+'</div>'}).join('')+'</div>'
  const panel=(i,body)=>'<div class="panel'+(i===tab?' on':'')+'" role="tabpanel"'+(i===tab?'':' inert aria-hidden="true"')+'>'+body+'</div>'
  modal('Mağaza','<div class="bar fund">'+balance()+'<small id="funds" class="hint" role="status" aria-live="polite"></small></div>'+tabs+'<div class="panels">'+panel(0,toolList)+panel(1,supplyList)+'</div>','sheet-ui sheet-shop')
  sheet.scrollTop=y

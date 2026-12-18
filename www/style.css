@@ -392,3 +392,7 @@ main.wash.walnut{background-color:#92563f;background-blend-mode:multiply}
  #sheet.sheet-ui .tabs button{font-size:15px;gap:6px}
 }
 @media(prefers-reduced-motion:reduce){#sheet.sheet-ui .switch i{transition:none}}
+/* Mağaza fiyatları: ₺ yerine coin ikonu */
+#sheet.sheet-ui .buy .coin3d{width:20px;height:20px;margin-left:1px}
+#sheet.sheet-ui .buy{gap:5px}
+#sheet.sheet-ui .tile .buy{padding:0 8px;font-size:15px}
