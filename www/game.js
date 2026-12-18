@@ -27,7 +27,7 @@ const card=(icon,title,sub,right='',extra='')=>'<div class="card">'+(icon?'<span
 const price=(cost,action,label='')=>btn(label+cost.toLocaleString('tr-TR')+' ₺',action,'buy'+(s.cash<cost?' poor':''))
 const meter=(v,low=false)=>'<i class="meter'+(low?' low':'')+'"><b style="width:'+Math.max(0,Math.min(100,v))+'%"></b></i>'
 const dots=(n,max=5)=>'<span class="dots">'+Array.from({length:max},(_,i)=>'<i class="'+(i<n?'on':'')+'"></i>').join('')+'</span>'
-const toggle=(on,action)=>'<button class="switch'+(on?' on':'')+'" aria-pressed="'+!!on+'" onclick="'+action+'"><i></i></button>'
+const toggle=(on,action,label='')=>'<button class="switch'+(on?' on':'')+'" role="switch" aria-checked="'+!!on+'"'+(label?' aria-label="'+label+'"':'')+' onclick="'+action+'"><i></i></button>'
 const done=()=>'<span class="badge ok">'+I('check')+'Alındı</span>'
 let ctx,game=null,zone=0,timeout,locked=false
 document.addEventListener('click',e=>{
@@ -35,9 +35,12 @@ document.addEventListener('click',e=>{
 })
 function closeSheet(){if(locked||game?.waiting)return;sheet.close();if(game)game.last=performance.now()}
 sheet.oncancel=e=>{e.preventDefault();closeSheet()}
-function modal(title,body){
- sheet.innerHTML='<div class="bar"><h2>'+title+'</h2>'+btn(I('x'),'closeSheet()')+'</div>'+body
+function modal(title,body,cls=''){
+ sheet.className=cls
+ sheet.innerHTML='<div class="bar"><h2>'+title+'</h2><button class="close" aria-label="Kapat" onclick="closeSheet()">'+I('x')+'</button></div>'+body
  if(!sheet.open)sheet.showModal();sheet.scrollTop=0
+ // showModal ilk düğmeye (Kapat) odaklanır; dokunmatikte de görünen odak halkası ekranlar arasında tutarsızlık yaratıyordu
+ if(sheet.contains(document.activeElement))document.activeElement.blur()
 }
 function note(t){$('#toast').textContent=t;clearTimeout(timeout);timeout=setTimeout(()=>$('#toast').textContent='',2700)}
 function refresh(){
@@ -47,8 +50,8 @@ function refresh(){
  save()
 }
 const rank=()=>Math.min(2,Math.floor(s.xp/5))
-function home(){
- game=null;closeSheet();refresh();app.className=''
+function home(keepSheet=false){
+ game=null;if(keepSheet!==true)closeSheet();refresh();app.className=''
  app.innerHTML='<div class="bar">'+balance()+'<span class="icons">'+btn(I('circle-help')+'Nasıl oynanır','howTo()','helpbtn')+btn(I('settings'),'settings()')+'</span></div><div class="center brand"><h1>Köpük Ustası</h1><p>Halıları köpükle, pırıl pırıl yap!</p></div><div class="hero"></div>'+
  btn(I('play')+' OYNA','order(next())','primary')+
  '<div class="pair trio">'+btn(A('map')+'Bölümler','mapView()')+btn(A('store')+'Mağaza','shop()')+btn(A('puzzle')+'Motifler'+(motifs.some((_,m)=>motifDone(m)&&!(s.cards||[]).includes(m))?'<b class="due">Yeni</b>':''),'collection()')+btn(A('worker')+'İşletme'+(s.due?'<b class="due">+'+s.due+' ₺</b>':''),'business()')+'</div>'
@@ -56,7 +59,7 @@ function home(){
  $('.hero').insertAdjacentHTML('beforeend','<button class="wheelbtn'+(s.spin===day()?' spent':' ready')+'" onclick="wheel()" aria-label="Günlük çark"><i class="miniwheel" style="background:conic-gradient('+['#c4532f','#f2cd78','#2a706d','#fffcf8','#c4532f','#f2cd78','#2a706d','#fffcf8'].map((c,i)=>c+' '+45*i+'deg '+45*(i+1)+'deg').join(',')+')"></i></button>')
  for(let [x,y,d] of [[3,63,24],[88,17,14],[93,24,32],[10,12,30],[7,71,10],[90,78,18]])$('.hero').insertAdjacentHTML('beforeend','<i class="bubble" style="left:'+x+'%;top:'+y+'%;--s:'+d+'px"></i>')
 }
-function settings(){modal('Ayarlar',card(A(s.sound?'sound':'mute'),'Ses',s.sound?'Açık':'Kapalı',toggle(s.sound,'s.sound=!s.sound;save();settings()')))}
+function settings(){modal('Ayarlar','<div class="list">'+card(A(s.sound?'sound':'mute'),'Ses',s.sound?'Açık':'Kapalı',toggle(s.sound,'s.sound=!s.sound;save();settings()','Ses'))+'</div>','sheet-ui sheet-settings')}
 function howTo(){modal('Nasıl oynanır?','<div class="flow">'+tools.map((t,i)=>'<span><i class="ico">'+A(toolArt[i])+'</i>'+names[i]+'</span>').join('<b>›</b>')+'</div>'+
  '<p class="center lead">Parmağını halıda gezdir.</p>'+
  btn('Anladım','closeSheet()','primary'))}
@@ -118,15 +121,20 @@ function spend(cost){if(s.cash<cost){$('#funds').textContent='Bunun için '+(cos
 const costs=[150,450,950,1800],supplies=[['soap','Sabun','soap',40,'+30 · '],['water','Su','water',20,'Doldur · '],['energy','Enerji','energy',25,'Yemek · '],['health','Bakım','repair',60,'Onar · ']]
 function shop(tab=0){
  refresh()
- const tabs='<div class="tabs">'+['Aletler','Malzemeler'].map((t,i)=>btn(A(i?'package':'tools')+t,'shop('+i+')',i===tab?'on':'')).join('')+'</div>'
- const list=tab?'<div class="grid">'+supplies.map(([k,n,ic,c,act],i)=>{const v=Math.ceil(s[k]),full=i&&v>=100
-  return '<div class="tile"><span class="ico">'+A(ic)+'</span><b>'+n+'<em>'+(k==='water'?v+' L':k==='health'?'%'+v:v)+'</em></b>'+meter(v,v<20)+(full?'<button disabled>'+I('check')+'Dolu</button>':price(c,'buy('+i+')',act))+'</div>'}).join('')+'</div>'
-  :gear.map((g,i)=>{const l=s.levels[i]
-  return card(A(toolArt[i]),g[l],'',l===4?'<span class="badge">Maks.</span>':price(costs[l],'upgrade('+i+')'),'<span class="lvl">'+dots(l+1)+(l+1)+'/5</span><small>'+(l<4?'→ '+g[l+1]:'Otomatik temizler')+'</small>')}).join('')
- modal('Mağaza','<div class="bar">'+balance()+'<small id="funds" class="hint"></small></div>'+tabs+list)
+ const y=sheet.open?sheet.scrollTop:0
+ const tabNames=['Aletler','Malzemeler']
+ const tabs='<div class="tabs" role="tablist">'+tabNames.map((t,i)=>'<button role="tab" aria-selected="'+(i===tab)+'" class="'+(i===tab?'on':'')+'" onclick="shop('+i+')">'+A(i?'package':'tools')+t+'</button>').join('')+'</div>'
+ // İki sekme aynı hücrede üst üste durur: pencere yüksekliği sekmeler arasında zıplamaz
+ const toolList=gear.map((g,i)=>{const l=s.levels[i]
+  return card(A(toolArt[i]),g[l],'',l===4?'<span class="badge">Maks.</span>':price(costs[l],'upgrade('+i+')'),'<span class="lvl">'+dots(l+1)+'<em>'+(l+1)+'/5</em></span><small>'+(l<4?'→ '+g[l+1]:'Otomatik temizler')+'</small>')}).join('')
+ const supplyList='<div class="grid">'+supplies.map(([k,n,ic,c,act],i)=>{const v=Math.ceil(s[k]),full=i&&v>=100
+  return '<div class="tile"><div class="th"><span class="ico">'+A(ic)+'</span><div><b>'+n+'</b><em>%'+v+'</em></div></div>'+meter(v,v<20)+(full?'<button class="done" disabled>'+I('check')+'Dolu</button>':price(c,'buy('+i+')',act))+'</div>'}).join('')+'</div>'
+ const panel=(i,body)=>'<div class="panel'+(i===tab?' on':'')+'" role="tabpanel"'+(i===tab?'':' inert aria-hidden="true"')+'>'+body+'</div>'
+ modal('Mağaza','<div class="bar fund">'+balance()+'<small id="funds" class="hint" role="status" aria-live="polite"></small></div>'+tabs+'<div class="panels">'+panel(0,toolList)+panel(1,supplyList)+'</div>','sheet-ui sheet-shop')
+ sheet.scrollTop=y
 }
-function upgrade(i){let l=s.levels[i];if(l<4&&spend(costs[l])){s.levels[i]++;home();shop(0)}}
-function buy(i){let key=['soap','water','energy','health'][i];if(i&&s[key]>=100){$('#funds').textContent='Zaten dolu.';return}if(spend([40,20,25,60][i])){s[key]=i?100:s[key]+30;home();shop(1)}}
+function upgrade(i){let l=s.levels[i];if(l<4&&spend(costs[l])){s.levels[i]++;home(true);shop(0)}}
+function buy(i){let key=['soap','water','energy','health'][i];if(i&&s[key]>=100){$('#funds').textContent='Zaten dolu.';return}if(spend([40,20,25,60][i])){s[key]=i?100:s[key]+30;home(true);shop(1)}}
 const tiers=[0,4,9,14,24,39]
 function business(){
  refresh();const t=tier(),r=rank(),cnt=Math.min(3,s.workday===day()?s.count:0)
