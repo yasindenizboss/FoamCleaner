@@ -258,7 +258,7 @@ main.wash.walnut{background-color:#92563f;background-blend-mode:multiply}
 #timer{transition:background .3s}#timer.hurry{background:#c4532f;animation:beat 1s infinite}#timer.over{background:#8c3719}
 @keyframes beat{50%{transform:scale(1.07)}}
 @media(prefers-reduced-motion:reduce){.fdrip,.runoff,.wipe,#timer.hurry{animation:none}}/* Kurut: sıcak hava buharı yükselir; beş araçlı çubuk sığar */
-.steam{position:absolute;z-index:2;width:22px;height:22px;border-radius:50%;background:radial-gradient(#ffffffa8,#fff0 70%);pointer-events:none;animation:steam 1.1s ease-out forwards}
+.steam{position:absolute;z-index:2;width:34px;height:34px;border-radius:50%;background:radial-gradient(#ffffffe6,#dfe7ecb0 40%,#fff0 70%);filter:drop-shadow(0 0 2px #0000002e);pointer-events:none;animation:steam 1.1s ease-out forwards}
 @keyframes steam{from{transform:translate(-50%,-50%) scale(.5);opacity:.9}to{transform:translate(calc(-50% + var(--dx)),calc(-50% - 60px)) scale(1.8);opacity:0}}
 .wash .tools{gap:3px}.wash .tools button{font-size:13px;letter-spacing:-.2px}.wash .tools .art{width:40px;height:40px}
 @media(prefers-reduced-motion:reduce){.steam{animation:none;opacity:0}}

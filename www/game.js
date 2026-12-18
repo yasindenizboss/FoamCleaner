@@ -274,6 +274,8 @@ function cursorAt(e,rub){
  if(rub&&a.stage===2&&a.tool===2&&!dry(a)&&Math.random()<.22)spawn('runoff','left:'+(x+(Math.random()-.5)*30)+'px;top:'+(y+8)+'px;--dy:'+(45+Math.random()*50)+'px',900)
  if(rub&&a.stage===3&&a.tool===3&&md>2)for(let k=0;k<2;k++){const nx=mx/md,ny=my/md,o=(Math.random()-.5)*36
   spawn('wipe','left:'+(x+nx*22-ny*o)+'px;top:'+(y+ny*22+nx*o)+'px;--dx:'+nx*42+'px;--dy:'+ny*42+'px',600)}
+ // Kurut: makinenin ağzından sıcak hava buharı yükselir
+ if(rub&&a.stage===4&&a.tool===4&&Math.random()<.5)spawn('steam','left:'+(x+(Math.random()-.5)*40)+'px;top:'+(y+(Math.random()-.5)*20)+'px;--dx:'+((Math.random()-.5)*30)+'px',1100)
  if(rub&&a.stage===0&&a.tool===0&&!dry(a)&&Math.random()<.4){
   const p=document.createElement('i');p.className='puff'
   p.style.cssText='left:'+(x+(Math.random()-.5)*30)+'px;top:'+(y+(Math.random()-.5)*30)+'px;--s:'+(8+Math.random()*14)+'px;--dx:'+((Math.random()-.5)*50)+'px'
@@ -361,7 +363,10 @@ function layer(a,v){
  const c=canvas(),g=c.getContext('2d'),rnd=random(321)
  g.drawImage(v<2?a.dirty:a.base,0,0);if(v>4)return c
  g.save();shapePath(g,a.shape);g.clip()
- if(v>1){g.globalCompositeOperation='source-atop';g.fillStyle=['#f1ebe08c','#1d18144d','#2a1e121c'][v-2];g.fillRect(0,0,W,H);g.globalCompositeOperation='source-over'}
+ if(v>1){g.globalCompositeOperation='source-atop';g.fillStyle=['#f1ebe08c','#1d18144d','#2a1e1240'][v-2];g.fillRect(0,0,W,H)
+  // Islak halı (çekpastan önce): mavimsi nem tonu ve parlak su çizgileri; nemli halı (kurutmadan önce) hafif koyu kalır
+  if(v===3){g.fillStyle='#10263a66';g.fillRect(0,0,W,H);g.fillStyle='#ffffff14';for(let y=0;y<H;y+=14)g.fillRect(0,y,W,3)}
+  g.globalCompositeOperation='source-over'}
  if(v===1||v===2)for(let k=0;k<size;k++){
   const p=rnd(),x=10+k%cols*10+10*rnd(),y=32+Math.floor(k/cols)*10+10*rnd()
   if(!a.inside[k])continue
