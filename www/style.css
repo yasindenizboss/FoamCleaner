@@ -411,3 +411,6 @@ main.wash.walnut{background-color:#92563f;background-blend-mode:multiply}
 #sheet.sheet-fail>button{width:100%;min-height:52px;font-size:18px}
 #sheet.sheet-fail>button.primary{font-size:22px}
 #sheet.sheet-fail>.bar:first-child{justify-content:center;text-align:center}
+/* Sipariş penceresi: yıldız için hedef süreler */
+.startimes{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+.startimes span{background:#fffcf8;border:1px solid #e7ddcf;border-radius:12px;padding:5px 10px;font:700 13px B,N,sans-serif;color:#6f645a;font-variant-numeric:tabular-nums;white-space:nowrap}

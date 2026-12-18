@@ -163,6 +163,7 @@ function order(n){
  '<div class="ask">'+A('phone')+'<div><b>'+clients[(n+s.jobs*4)%6]+'</b><p>“'+pleas[stain]+' Yardım eder misin?”</p></div></div>'+
  '<div class="hero" style="height:30vh"></div><small class="center caption">'+types[design]+'</small>'+
  '<div class="deal"><span>'+coin+'<b>'+fee+'</b></span><span class="lv lv'+level+'">'+dots(level+1,3)+['Kolay','Orta','Zor'][level]+'</span></div>'+
+ '<div class="startimes" aria-label="Yıldız süreleri">'+starTimes(target)+'</div>'+
  (low.length?'<p class="warn">'+low.join(', ').replace(/^./,c=>c.toUpperCase())+' azaldı. Mağazadan tamamlayabilirsin.</p>':'')+
  btn('Başla','start('+[n,design,stain,fee,target].join(',')+')','primary')+btn('Başka bölüm seç','mapView()','link'))
  const preview=rug(design);sheet.querySelector('.hero').append(preview)
@@ -458,12 +459,17 @@ function compare(a){
  c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);before()}
  c.onlostpointercapture=()=>g.drawImage(a.base,0,0)
 }
+// Yıldız: bitiş süresi bölüm süresinin %60'ı içindeyse 3, %80'i içindeyse 2, süre içindeyse 1; sabun hedefi tutmazsa 1 yıldız düşer (en az 1)
+// Coin: sipariş ücreti + yıldız bonusu; bonus mağazadaki ilk alet yükseltmesine (150) orantılı: 2 yıldız yarısı, 3 yıldız tamamı
+const starLimits=[1,.8,.6],starBonus=[0,75,150]
+const timeStars=(time,target)=>starLimits.filter(x=>time<=target*x).length||1
+const starTimes=target=>starLimits.map((x,i)=>'<span>'+'★'.repeat(i+1)+' '+clock(Math.floor(target*x))+'</span>').reverse().join('')
 function finish(a){
  game=null
  const found=s.jobs%4===2?['Yüzük','Bileklik','Anahtar'][Math.floor(s.jobs/4)%3]:null
- const fast=a.time<=a.target,thrifty=a.used<=16,stars=1+fast+thrifty,dbl=s.double>Date.now()?2:1,helped=s.worker&&s.help
- const pay=(a.fee+30*(stars-1))*dbl-(helped?20:0)+(found?75:0)
- const parts=['Ücret '+a.fee,stars>1?'yıldız +'+30*(stars-1):'',dbl>1?'2× bonus':'',helped?'Ahmet −20':'',found?'bahşiş +75':''].filter(Boolean).join(' · ')
+ const tStars=timeStars(a.time,a.target),thrifty=a.used<=16,stars=Math.max(1,tStars-(thrifty?0:1)),dbl=s.double>Date.now()?2:1,helped=s.worker&&s.help
+ const pay=(a.fee+starBonus[stars-1])*dbl-(helped?20:0)+(found?75:0)
+ const parts=['Ücret '+a.fee,starBonus[stars-1]?'yıldız +'+starBonus[stars-1]:'',dbl>1?'2× bonus':'',helped?'Ahmet −20':'',found?'bahşiş +75':''].filter(Boolean).join(' · ')
  const goal=(ok,t,v)=>'<div class="goal'+(ok?' ok':'')+'">'+I(ok?'check':'x')+'<span>'+t+'</span><b>'+v+'</b></div>'
  const piece=!s.stars[a.n]
  s.stars[a.n]=Math.max(stars,s.stars[a.n]||0);s.jobs++;s.previous=a.d;s.cash+=pay
@@ -473,7 +479,7 @@ function finish(a){
  s.count=s.workday===day()?s.count+1:1;s.workday=day();save()
  app.className='night'
  app.innerHTML='<small>Bölüm '+(a.n+1)+' tamamlandı</small><h1>Pırıl pırıl!</h1><div class="stars">'+[0,1,2].map(i=>'<span style="animation-delay:'+(.15+i*.2)+'s">'+(i<stars?'★':'☆')+'</span>').join('')+'</div><div class="hero"></div>'+'<small>Öncesi için basılı tut</small>'+
- '<div class="goals night-goals">'+goal(true,'Teslim','%100')+goal(fast,'Süre',clock(a.time)+' / '+clock(a.target))+goal(thrifty,'Sabun',a.used.toFixed(1)+' / 16')+'</div>'+
+ '<div class="goals night-goals">'+goal(true,'Teslim','%100')+goal(tStars===3,'Süre',clock(a.time)+' / '+clock(Math.floor(a.target*starLimits[2])))+goal(thrifty,'Sabun',a.used.toFixed(1)+' / 16')+'</div>'+
  '<div class="payout"><div class="pill gold">'+coin+' +'+pay+'</div><small>'+parts+'</small></div>'+(piece?pieceFound(a.n):'')+btn('Sonraki sipariş '+I('chevron-right'),'order(next())','primary')+'<div class="pair">'+btn('Ana menü','home()')+btn('Bölümler','mapView()')+'</div>'
  displayRug(a.d);compare(a);if(piece)revealMotif(a.n);if(found)note(found+' sahibine teslim edildi. +75'+lira+' bahşiş!')
 }
