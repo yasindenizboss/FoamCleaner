@@ -186,6 +186,8 @@ function start(n,d,stain,fee,target){
  c.onpointermove=e=>{cursorAt(e,game?.pointer===e.pointerId);if(game?.pointer===e.pointerId)move(e)}
  c.onpointerleave=e=>{if(game?.pointer!==e.pointerId)$('#cursor').classList.remove('on')}
  c.onlostpointercapture=e=>{stopToolSound();$('#cursor').classList.remove('rub');if(e.pointerType!=='mouse')$('#cursor').classList.remove('on');if(game){save();game.pointer=null;game.point=null;game.changed=true}}
+ // iOS WKWebView: yerel dokunma jestleri (metin seçimi, büyüteç, uzun basma) parmağı ele geçirip pointermove akışını kesiyor; halı üzerinde bunları kapat
+ const block=e=>e.preventDefault();c.addEventListener('touchstart',block,{passive:false});c.addEventListener('touchmove',block,{passive:false})
  selectTool(0);tick(game)
  if(!s.seen){s.seen=1;save();howTo()}
 }
@@ -381,27 +383,31 @@ function nearest(inside){
  })
 }
 // Aletin izi: hücrelerin doluluğu (0-255) küçük bir maskeye yazılır, yumuşatılıp büyütülür ve verilen görünümü o biçimde keser
-function stencil(a,image,level){
- const mg=a.mask.getContext('2d'),img=mg.createImageData(cols,rows),f=new Float32Array(size)
+// n: geçiş numarası. Her geçişin kendi maske/iz kanvası var: iOS WebKit kanvastan kanvasa drawImage'ı gecikmeli
+// işlediği için aynı ara kanvas bir karede yeniden yazılırsa önceki çizim de son içeriği alıyordu (köpük hiç görünmüyordu)
+function stencil(a,image,level,n=0){
+ if(!a.masks[n]){const m=document.createElement('canvas');m.width=cols;m.height=rows;a.masks[n]=m;a.traces[n]=canvas()}
+ const mask=a.masks[n],trace=a.traces[n],mg=mask.getContext('2d'),img=mg.createImageData(cols,rows),f=new Float32Array(size)
  for(let k=0;k<size;k++)if(a.grid[a.near[k]]!==255)f[k]=level(a.near[k])
  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
   const l=i?i-1:0,q=i<cols-1?i+1:i,u=(j?j-1:0)*cols,o=j*cols,d=(j<rows-1?j+1:j)*cols
   img.data[(o+i)*4+3]=(4*f[o+i]+2*(f[o+l]+f[o+q]+f[u+i]+f[d+i])+f[u+l]+f[u+q]+f[d+l]+f[d+q])/16
  }
  mg.putImageData(img,0,0)
- const t=a.trace.getContext('2d');t.globalCompositeOperation='copy';t.imageSmoothingEnabled=true;t.imageSmoothingQuality='high'
- t.drawImage(a.mask,10,32,cols*10,rows*10);t.globalCompositeOperation='source-in';t.drawImage(image,0,0)
+ const t=trace.getContext('2d');t.globalCompositeOperation='copy';t.imageSmoothingEnabled=true;t.imageSmoothingQuality='high'
+ t.drawImage(mask,10,32,cols*10,rows*10);t.globalCompositeOperation='source-in';t.drawImage(image,0,0)
+ return trace
 }
 function draw(a){
  if(a.layered!==a.stage){a.layered=a.stage;a.now=layer(a,a.stage);a.then=layer(a,a.stage+1)}
- if(!a.mask){a.mask=document.createElement('canvas');a.mask.width=cols;a.mask.height=rows;a.trace=canvas();a.near=nearest(a.inside)}
+ if(!a.near){a.masks=[];a.traces=[];a.near=nearest(a.inside)}
  const g=a.c.getContext('2d');g.clearRect(0,0,W,H);g.drawImage(a.now,0,0)
  // Bitmemiş yer en çok %80 açılır ki kalan iş gözle seçilsin
- stencil(a,a.then,k=>a.grid[k]>a.stage?255:204*Math.min(1,a.work[k]/(a.stage<2?a.need[k]:1))**1.7);g.drawImage(a.trace,0,0)
+ g.drawImage(stencil(a,a.then,k=>a.grid[k]>a.stage?255:204*Math.min(1,a.work[k]/(a.stage<2?a.need[k]:1))**1.7,0),0,0)
  // Çıkmamış inatçı lekeler köpüğün üstünden koyu görünür; işledikçe solar, yeterince işlenince kaybolur
  if(a.stage<2){
   if(!a.ghost){a.ghost=canvas();const d=a.ghost.getContext('2d');d.drawImage(a.dirty.marks,0,0);d.drawImage(a.dirty.marks,0,0);d.globalCompositeOperation='source-atop';d.fillStyle='#24120880';d.fillRect(0,0,W,H);d.globalCompositeOperation='destination-in';shapePath(d,a.shape);d.fill()}
-  stencil(a,a.ghost,k=>a.grid[k]===a.stage&&a.need[k]>1.15?235*(a.stage?1:Math.min(1,a.work[k]*3))*(1-.6*a.work[k]/a.need[k]):0);g.drawImage(a.trace,0,0)
+  g.drawImage(stencil(a,a.ghost,k=>a.grid[k]===a.stage&&a.need[k]>1.15?235*(a.stage?1:Math.min(1,a.work[k]*3))*(1-.6*a.work[k]/a.need[k]):0,1),0,0)
  }
  const percent=Math.floor((a.stage+a.done/a.total)*20)
  puddle(a)
