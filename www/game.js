@@ -20,11 +20,12 @@ const tools=['spray-can','brush-cleaning','droplets','wiper','wind'],names=['Kö
 const gear=[['Sabun','Sprey','Köpük tabancası','Köpük makinesi','Otomatik dozaj'],['El fırçası','Saplı fırça','Döner fırça','Elektrikli makine','Robot fırça'],['Kova','Hortum','Basınçlı su','Pompa','Su jeti'],['Güneş','Vantilatör','Hava üfleyici','Sıkma makinesi','Kurutma tüneli']]
 const types=['Uşak halısı','Turkuaz kilim','Modern halı','Lale desenli halı','Hereke halısı','Ege kilimi','Mozaik halı','Madalyonlu halı','Bergama halısı','Yörük kilimi','Geometrik halı','Yıldızlı kilim']
 const stains=['Çamur','Kahve','Boya','Çimen','Salça','Kakao'],clients=['Ayşe Hanım','Mehmet Bey','Zeynep Hanım','Ali Bey','Ece Hanım','Hasan Bey']
+const lira='<img class="art coin3d in" src="'+art.coin+'" alt="" aria-hidden="true" draggable="false">',ml=x=>String(x).replace(/₺/g,lira)
 const btn=(label,action,cls='')=>'<button class="'+cls+'" onclick="'+action+'">'+label+'</button>'
 const row=(a,b,c='')=>'<div class="row"><div>'+a+'<small>'+c+'</small></div>'+b+'</div>'
 const balance=()=>'<span class="pill">'+coin+s.cash.toLocaleString('tr-TR')+'</span>'
 const card=(icon,title,sub,right='',extra='')=>'<div class="card">'+(icon?'<span class="ico">'+icon+'</span>':'')+'<div class="txt"><b>'+title+'</b>'+(sub?'<small>'+sub+'</small>':'')+extra+'</div>'+right+'</div>'
-const price=(cost,action,label='',icon=false)=>btn(label+cost.toLocaleString('tr-TR')+(icon?coin.replace('class="art coin3d"','class="art coin3d" aria-hidden="true"').replace('alt="₺"','alt=""'):' ₺'),action,'buy'+(s.cash<cost?' poor':''))
+const price=(cost,action,label='')=>btn(label+cost.toLocaleString('tr-TR')+lira,action,'buy'+(s.cash<cost?' poor':''))
 const meter=(v,low=false)=>'<i class="meter'+(low?' low':'')+'"><b style="width:'+Math.max(0,Math.min(100,v))+'%"></b></i>'
 const dots=(n,max=5)=>'<span class="dots">'+Array.from({length:max},(_,i)=>'<i class="'+(i<n?'on':'')+'"></i>').join('')+'</span>'
 const toggle=(on,action,label='')=>'<button class="switch'+(on?' on':'')+'" role="switch" aria-checked="'+!!on+'"'+(label?' aria-label="'+label+'"':'')+' onclick="'+action+'"><i></i></button>'
@@ -42,7 +43,7 @@ function modal(title,body,cls=''){
  // showModal ilk düğmeye (Kapat) odaklanır; dokunmatikte de görünen odak halkası ekranlar arasında tutarsızlık yaratıyordu
  if(sheet.contains(document.activeElement))document.activeElement.blur()
 }
-function note(t){$('#toast').textContent=t;clearTimeout(timeout);timeout=setTimeout(()=>$('#toast').textContent='',2700)}
+function note(t){$('#toast').innerHTML=t;clearTimeout(timeout);timeout=setTimeout(()=>$('#toast').textContent='',2700)}
 function refresh(){
  let now=Date.now(),minutes=Math.floor((now-s.last)/60000)
  if(minutes>0){s.water=Math.min(100,s.water+minutes*2);s.energy=Math.min(100,s.energy+minutes*3);s.last+=minutes*60000}
@@ -54,7 +55,7 @@ function home(keepSheet=false){
  game=null;if(keepSheet!==true)closeSheet();refresh();app.className=''
  app.innerHTML='<div class="bar">'+balance()+'<span class="icons">'+btn(I('circle-help')+'Nasıl oynanır','howTo()','helpbtn')+btn(I('settings'),'settings()')+'</span></div><div class="center brand"><h1>Köpük Ustası</h1><p>Halıları köpükle, pırıl pırıl yap!</p></div><div class="hero"></div>'+
  btn(I('play')+' OYNA','order(next())','primary')+
- '<div class="pair trio">'+btn(A('map')+'Bölümler','mapView()')+btn(A('store')+'Mağaza','shop()')+btn(A('puzzle')+'Motifler'+(motifs.some((_,m)=>motifDone(m)&&!(s.cards||[]).includes(m))?'<b class="due">Yeni</b>':''),'collection()')+btn(A('worker')+'İşletme'+(s.due?'<b class="due">+'+s.due+' ₺</b>':''),'business()')+'</div>'
+ '<div class="pair trio">'+btn(A('map')+'Bölümler','mapView()')+btn(A('store')+'Mağaza','shop()')+btn(A('puzzle')+'Motifler'+(motifs.some((_,m)=>motifDone(m)&&!(s.cards||[]).includes(m))?'<b class="due">Yeni</b>':''),'collection()')+btn(A('worker')+'İşletme'+(s.due?'<b class="due">+'+s.due+lira+'</b>':''),'business()')+'</div>'
  beforeAfter(s.jobs%12)
  $('.hero').insertAdjacentHTML('beforeend','<button class="wheelbtn'+(s.spin===day()?' spent':' ready')+'" onclick="wheel()" aria-label="Günlük çark"><i class="miniwheel" style="background:conic-gradient('+['#c4532f','#f2cd78','#2a706d','#fffcf8','#c4532f','#f2cd78','#2a706d','#fffcf8'].map((c,i)=>c+' '+45*i+'deg '+45*(i+1)+'deg').join(',')+')"></i></button>')
  for(let [x,y,d] of [[3,63,24],[88,17,14],[93,24,32],[10,12,30],[7,71,10],[90,78,18]])$('.hero').insertAdjacentHTML('beforeend','<i class="bubble" style="left:'+x+'%;top:'+y+'%;--s:'+d+'px"></i>')
@@ -86,9 +87,9 @@ function adSpin(){
 function wheel(bonus=false){
  const spun=!bonus&&s.spin===day(),st=s.streak%7||(s.streak?7:0),k=prizes.indexOf(s.prize)
  modal('Günlük çark','<div class="stage'+(spun?' spent':'')+'"><div class="wheelbox"><div class="bulbs">'+Array.from({length:16},(_,i)=>'<i style="transform:rotate('+22.5*i+'deg)"></i>').join('')+'</div><i class="pointer"></i>'+
- '<div id="wheel" style="background:conic-gradient(from -22.5deg,'+sliceColors.map((c,i)=>c+' '+45*i+'deg '+45*(i+1)+'deg').join(',')+')">'+prizes.map((p,i)=>'<span style="transform:rotate('+45*i+'deg);color:'+sliceInk[i]+'">'+A(prizeIcons[i])+p.replace(/ (?!₺)/,'<br>')+'</span>').join('')+'</div><i class="hub">'+A('gift')+'</i></div>'+
- '<div class="streak">'+Array.from({length:7},(_,i)=>'<i class="'+(i<st?'on':'')+'">'+(i===6?A('trophy'):i+1)+'</i>').join('')+'</div><small class="streaknote">'+(st?st+'. gün':'Seriye başla')+' · 7. gün +500 ₺</small></div>'+
- (spun?card(A(prizeIcons[k]||'gift'),s.prize,'Son ödülün')+(adsLeft()>0?btn(I('play')+' Reklam izle, çevir','adSpin()','primary')+'<small class="center">Bugün '+adsLeft()+' hak kaldı</small>':'<button class="primary" disabled>Bugünlük bu kadar</button>'):bonus?'':btn('Ücretsiz çevir','spin()','primary')))}
+ '<div id="wheel" style="background:conic-gradient(from -22.5deg,'+sliceColors.map((c,i)=>c+' '+45*i+'deg '+45*(i+1)+'deg').join(',')+')">'+prizes.map((p,i)=>'<span style="transform:rotate('+45*i+'deg);color:'+sliceInk[i]+'">'+A(prizeIcons[i])+'<i class="pl">'+ml(p.replace(/ (?!₺)/,'<br>'))+'</i>'+'</span>').join('')+'</div><i class="hub">'+A('gift')+'</i></div>'+
+ '<div class="streak">'+Array.from({length:7},(_,i)=>'<i class="'+(i<st?'on':'')+'">'+(i===6?A('trophy'):i+1)+'</i>').join('')+'</div><small class="streaknote">'+(st?st+'. gün':'Seriye başla')+' · 7. gün +500'+lira+'</small></div>'+
+ (spun?card(A(prizeIcons[k]||'gift'),ml(s.prize),'Son ödülün')+(adsLeft()>0?btn(I('play')+' Reklam izle, çevir','adSpin()','primary')+'<small class="center">Bugün '+adsLeft()+' hak kaldı</small>':'<button class="primary" disabled>Bugünlük bu kadar</button>'):bonus?'':btn('Ücretsiz çevir','spin()','primary')))}
 function spin(bonus=false){
  if(locked||!bonus&&s.spin===day())return
  cue("wheel");locked=true;sheet.querySelectorAll('button').forEach(b=>b.disabled=true)
@@ -105,7 +106,7 @@ function spin(bonus=false){
  if(i===5)s.double=Date.now()+900000
  if(i===7){if(s.gold)s.cash+=250;s.gold=true}
  s.cash+=[100,250,0,0,0,0,1000,0][i]+(streakWin?500:0);save()
- setTimeout(()=>{locked=false;home();cue('prize');modal('Tebrikler!','<div class="prize">'+A(prizeIcons[i])+'<h2>'+s.prize+'</h2><small>'+['Kasana eklendi','Kasana eklendi','+30 sabun','Depo doldu','Enerji doldu','15 dk boyunca 2× kazanç','Kasana eklendi','Altın renkli fırça'][i]+'</small></div>'+(!streakWin?'':card(A('trophy'),'+500 ₺ seri bonusu','7 gün üst üste!'))+btn('Harika','closeSheet()','primary'))},3900)
+ setTimeout(()=>{locked=false;home();cue('prize');modal('Tebrikler!','<div class="prize">'+A(prizeIcons[i])+'<h2>'+ml(s.prize)+'</h2><small>'+['Kasana eklendi','Kasana eklendi','+30 sabun','Depo doldu','Enerji doldu','15 dk boyunca 2× kazanç','Kasana eklendi','Altın renkli fırça'][i]+'</small></div>'+(!streakWin?'':card(A('trophy'),'+500'+lira+' seri bonusu','7 gün üst üste!'))+btn('Harika','closeSheet()','primary'))},3900)
 }
 const zones=['Ev','Otel','Saray'],limits=[0,18,30]
 function openLevel(n){return n<36&&total()>=limits[Math.floor(n/12)]&&(!n||s.stars[n-1])}
@@ -117,7 +118,7 @@ function mapView(z=Math.floor(next()/12)){
  ['Yatak odası','Mutfak','Salon'].map((t,i)=>'<label style="top:'+(1+i*33)+'%">'+t+'</label>').join('')+
  pts.map(([x,y],i)=>{let n=z*12+i;return '<button style="left:'+x+'%;top:'+y+'%" '+(openLevel(n)?'onclick="order('+n+')"':'disabled')+' class="'+(n===next()?'active':'')+'">'+(openLevel(n)?n+1:I('lock'))+'<small>'+'★'.repeat(s.stars[n]||0)+'</small></button>'}).join('')+'</div><div class="pair">'+zones.map((t,i)=>btn('<div>'+t+'<small>'+(total()<limits[i]?limits[i]+' yıldız':i&&!s.stars[i*12-1]?'Kilitli':s.stars.slice(i*12,i*12+12).filter(Boolean).length+' / 12')+'</small></div>','mapView('+i+')',z===i?'dark':'')).join('')+'</div>'
 }
-function spend(cost){if(s.cash<cost){$('#funds').textContent='Bunun için '+(cost-s.cash)+' ₺ daha kazan.';return false}s.cash-=cost;return true}
+function spend(cost){if(s.cash<cost){$('#funds').innerHTML='Bunun için '+(cost-s.cash)+lira+' daha kazan.';return false}s.cash-=cost;return true}
 const costs=[150,450,950,1800],supplies=[['soap','Sabun','soap',40,'+30 · '],['water','Su','water',20,'Doldur · '],['energy','Enerji','energy',25,'Yemek · '],['health','Bakım','repair',60,'Onar · ']]
 function shop(tab=0){
  refresh()
@@ -126,9 +127,9 @@ function shop(tab=0){
  const tabs='<div class="tabs" role="tablist">'+tabNames.map((t,i)=>'<button role="tab" aria-selected="'+(i===tab)+'" class="'+(i===tab?'on':'')+'" onclick="shop('+i+')">'+A(i?'package':'tools')+t+'</button>').join('')+'</div>'
  // İki sekme aynı hücrede üst üste durur: pencere yüksekliği sekmeler arasında zıplamaz
  const toolList=gear.map((g,i)=>{const l=s.levels[i]
-  return card(A(toolArt[i]),g[l],'',l===4?'<span class="badge">Maks.</span>':price(costs[l],'upgrade('+i+')','',true),'<span class="lvl">'+dots(l+1)+'<em>'+(l+1)+'/5</em></span><small>'+(l<4?'→ '+g[l+1]:'Otomatik temizler')+'</small>')}).join('')
+  return card(A(toolArt[i]),g[l],'',l===4?'<span class="badge">Maks.</span>':price(costs[l],'upgrade('+i+')'),'<span class="lvl">'+dots(l+1)+'<em>'+(l+1)+'/5</em></span><small>'+(l<4?'→ '+g[l+1]:'Otomatik temizler')+'</small>')}).join('')
  const supplyList='<div class="grid">'+supplies.map(([k,n,ic,c,act],i)=>{const v=Math.ceil(s[k]),full=i&&v>=100
-  return '<div class="tile"><div class="th"><span class="ico">'+A(ic)+'</span><div><b>'+n+'</b><em>%'+v+'</em></div></div>'+meter(v,v<20)+(full?'<button class="done" disabled>'+I('check')+'Dolu</button>':price(c,'buy('+i+')',act,true))+'</div>'}).join('')+'</div>'
+  return '<div class="tile"><div class="th"><span class="ico">'+A(ic)+'</span><div><b>'+n+'</b><em>%'+v+'</em></div></div>'+meter(v,v<20)+(full?'<button class="done" disabled>'+I('check')+'Dolu</button>':price(c,'buy('+i+')',act))+'</div>'}).join('')+'</div>'
  const panel=(i,body)=>'<div class="panel'+(i===tab?' on':'')+'" role="tabpanel"'+(i===tab?'':' inert aria-hidden="true"')+'>'+body+'</div>'
  modal('Mağaza','<div class="bar fund">'+balance()+'<small id="funds" class="hint" role="status" aria-live="polite"></small></div>'+tabs+'<div class="panels">'+panel(0,toolList)+panel(1,supplyList)+'</div>','sheet-ui sheet-shop')
  sheet.scrollTop=y
@@ -139,14 +140,14 @@ const tiers=[0,4,9,14,24,39]
 function business(){
  refresh();const t=tier(),r=rank(),cnt=Math.min(3,s.workday===day()?s.count:0)
  const growth=t<5?meter((s.jobs-tiers[t])/(tiers[t+1]-tiers[t])*100)+'<small>'+s.jobs+' / '+tiers[t+1]+' teslimat → '+places[t+1]+'</small>':'<small>En büyük seviye</small>'
- const ahmet=s.worker?card(A('worker'),'Ahmet · '+['Çırak','Kalfa','Usta'][r],(10+5*r)+' ₺ / 10 dk',btn('Al '+(s.due||0)+' ₺','collect()','buy'+(s.due?'':' poor')),r<2?meter(s.xp%5*20)+'<small>Terfiye '+(5-s.xp%5)+' iş</small>':'<small>En üst rütbe</small>')+
-  card(A('brush'),'Fırçalamaya yardım','−20 ₺ / iş',toggle(s.help,'s.help=!s.help;save();business()'))
+ const ahmet=s.worker?card(A('worker'),'Ahmet · '+['Çırak','Kalfa','Usta'][r],(10+5*r)+lira+' / 10 dk',btn('Al '+(s.due||0)+lira,'collect()','buy'+(s.due?'':' poor')),r<2?meter(s.xp%5*20)+'<small>Terfiye '+(5-s.xp%5)+' iş</small>':'<small>En üst rütbe</small>')+
+  card(A('brush'),'Fırçalamaya yardım','−20'+lira+' / iş',toggle(s.help,'s.help=!s.help;save();business()'))
   :card(A('worker'),'Ahmet · Çırak','Fırçalar, sen yokken kazanır',price(500,'invest(0)'))
  modal('İşletme','<div class="bar">'+balance()+'<small id="funds" class="hint"></small></div>'+
  card(A('house'),places[t],'','',growth)+
  '<h3>Çalışan</h3>'+ahmet+
- '<h3>Yatırımlar</h3>'+card(A('truck'),'Servis aracı','+50 ₺ / sipariş',s.truck?done():price(800,'invest(1)'))+card(A('wood'),'Ceviz zemin','Yeni yıkama zemini',s.decor?done():price(350,'invest(2)'))+
- card(A('task'),'Günlük görev','',s.claim===day()?done():btn('Al','claim()','buy'+(cnt<3?' poor':'')),meter(cnt/3*100)+'<small>'+cnt+' / 3 sipariş · +150 ₺</small>'))
+ '<h3>Yatırımlar</h3>'+card(A('truck'),'Servis aracı','+50'+lira+' / sipariş',s.truck?done():price(800,'invest(1)'))+card(A('wood'),'Ceviz zemin','Yeni yıkama zemini',s.decor?done():price(350,'invest(2)'))+
+ card(A('task'),'Günlük görev','',s.claim===day()?done():btn('Al','claim()','buy'+(cnt<3?' poor':'')),meter(cnt/3*100)+'<small>'+cnt+' / 3 sipariş · +150'+lira+'</small>'))
 }
 function invest(i){if(spend([500,800,350][i])){if(!i){s.worker=Date.now();s.help=true}else s[i===1?'truck':'decor']=1;home();business()}}
 function collect(){s.cash+=s.due||0;s.due=0;home();business()}
@@ -161,7 +162,7 @@ function order(n){
  modal('Bölüm '+(n+1),
  '<div class="ask">'+A('phone')+'<div><b>'+clients[(n+s.jobs*4)%6]+'</b><p>“'+pleas[stain]+' Yardım eder misin?”</p></div></div>'+
  '<div class="hero" style="height:30vh"></div><small class="center caption">'+types[design]+'</small>'+
- '<div class="deal"><span>'+coin+'<b>'+fee+' ₺</b></span><span class="lv lv'+level+'">'+dots(level+1,3)+['Kolay','Orta','Zor'][level]+'</span></div>'+
+ '<div class="deal"><span>'+coin+'<b>'+fee+'</b></span><span class="lv lv'+level+'">'+dots(level+1,3)+['Kolay','Orta','Zor'][level]+'</span></div>'+
  (low.length?'<p class="warn">'+low.join(', ').replace(/^./,c=>c.toUpperCase())+' azaldı. Mağazadan tamamlayabilirsin.</p>':'')+
  btn('Başla','start('+[n,design,stain,fee,target].join(',')+')','primary')+btn('Başka bölüm seç','mapView()','link'))
  const preview=rug(design);sheet.querySelector('.hero').append(preview)
@@ -326,7 +327,7 @@ function supplyBreak(a){
  stopToolSound();a.pointer=null;a.point=null;a.waiting=true;a.freeSoap=Date.now()+60000;$('#cursor').classList.remove('rub','spraying')
  draw(a);save()
  modal(soap?'Sabun bitti':'Su bitti',balance()+'<p>Süre durdu.</p>'+
- (s.cash>=cost?btn((soap?'30 sabun al · ':'100 L doldur · ')+cost+' ₺','refillSupply()','primary'):'<small>'+(soap?'Sabun almak':'Doldurmak')+' için '+cost+' ₺ gerekli</small>')+
+ (s.cash>=cost?btn((soap?'30 sabun al · ':'100 L doldur · ')+cost+lira,'refillSupply()','primary'):'<small>'+(soap?'Sabun almak':'Doldurmak')+' için '+cost+lira+' gerekli</small>')+
  '<p id="supplyWait"></p>'+btn('Siparişi bırak','home()'))
  sheet.querySelector('button').hidden=true
  sheet.querySelector('button').style.display='none'
@@ -462,8 +463,8 @@ function finish(a){
  app.className='night'
  app.innerHTML='<small>Bölüm '+(a.n+1)+' tamamlandı</small><h1>Pırıl pırıl!</h1><div class="stars">'+[0,1,2].map(i=>'<span style="animation-delay:'+(.15+i*.2)+'s">'+(i<stars?'★':'☆')+'</span>').join('')+'</div><div class="hero"></div>'+'<small>Öncesi için basılı tut</small>'+
  '<div class="goals night-goals">'+goal(true,'Teslim','%100')+goal(fast,'Süre',clock(a.time)+' / '+clock(a.target))+goal(thrifty,'Sabun',a.used.toFixed(1)+' / 16')+'</div>'+
- '<div class="payout"><div class="pill gold">'+coin+' +'+pay+' ₺</div><small>'+parts+'</small></div>'+(piece?pieceFound(a.n):'')+btn('Sonraki sipariş '+I('chevron-right'),'order(next())','primary')+'<div class="pair">'+btn('Ana menü','home()')+btn('Bölümler','mapView()')+'</div>'
- displayRug(a.d);compare(a);if(piece)revealMotif(a.n);if(found)note(found+' sahibine teslim edildi. +75 ₺ bahşiş!')
+ '<div class="payout"><div class="pill gold">'+coin+' +'+pay+'</div><small>'+parts+'</small></div>'+(piece?pieceFound(a.n):'')+btn('Sonraki sipariş '+I('chevron-right'),'order(next())','primary')+'<div class="pair">'+btn('Ana menü','home()')+btn('Bölümler','mapView()')+'</div>'
+ displayRug(a.d);compare(a);if(piece)revealMotif(a.n);if(found)note(found+' sahibine teslim edildi. +75'+lira+' bahşiş!')
 }
 home()
 if(!window.Capacitor&&'serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
