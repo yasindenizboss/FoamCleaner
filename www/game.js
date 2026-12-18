@@ -30,15 +30,15 @@ const meter=(v,low=false)=>'<i class="meter'+(low?' low':'')+'"><b style="width:
 const dots=(n,max=5)=>'<span class="dots">'+Array.from({length:max},(_,i)=>'<i class="'+(i<n?'on':'')+'"></i>').join('')+'</span>'
 const toggle=(on,action,label='')=>'<button class="switch'+(on?' on':'')+'" role="switch" aria-checked="'+!!on+'"'+(label?' aria-label="'+label+'"':'')+' onclick="'+action+'"><i></i></button>'
 const done=()=>'<span class="badge ok">'+I('check')+'Alındı</span>'
-let ctx,game=null,zone=0,timeout,locked=false
+let ctx,game=null,zone=0,timeout,locked=false,sheetLock=false
 document.addEventListener('click',e=>{
  if(e.target.closest('button')&&!locked)cue('click')
 })
-function closeSheet(){if(locked||game?.waiting)return;sheet.close();if(game)game.last=performance.now()}
+function closeSheet(){if(locked||sheetLock||game?.waiting)return;sheet.close();if(game)game.last=performance.now()}
 sheet.oncancel=e=>{e.preventDefault();closeSheet()}
-function modal(title,body,cls=''){
+function modal(title,body,cls='',closable=true){
  sheet.className=cls
- sheet.innerHTML='<div class="bar"><h2>'+title+'</h2><button class="close" aria-label="Kapat" onclick="closeSheet()">'+I('x')+'</button></div>'+body
+ sheet.innerHTML='<div class="bar"><h2>'+title+'</h2>'+(closable?'<button class="close" aria-label="Kapat" onclick="closeSheet()">'+I('x')+'</button>':'')+'</div>'+body
  if(!sheet.open)sheet.showModal();sheet.scrollTop=0
  // showModal ilk düğmeye (Kapat) odaklanır; dokunmatikte de görünen odak halkası ekranlar arasında tutarsızlık yaratıyordu
  if(sheet.contains(document.activeElement))document.activeElement.blur()
@@ -421,6 +421,7 @@ function tick(a){
  a.time+=dt
  const left=a.target-a.time;$('#time').textContent=clock(Math.max(0,Math.ceil(left)))
  $('#timer').classList.toggle('hurry',left<=10&&left>0);$('#timer').classList.toggle('over',left<=0)
+ if(left<=0){fail(a);return}
  if((a.stage===2||a.stage===3)&&a.done>0&&Math.random()<dt*(a.stage===2?7:4))fringeDrip(a)
  const helper=a.stage===1&&s.worker&&s.help
  if(!dry(a)&&(helper||gearLv(a.stage)===4)){
@@ -440,6 +441,16 @@ function tick(a){
  requestAnimationFrame(()=>tick(a))
 }
 function pause(){stopToolSound();game.pointer=null;game.point=null;modal('Mola',row('Aşama',names[game.stage],hints[game.stage])+btn('Devam et','closeSheet()','primary')+'<div class="pair">'+btn(I('circle-help')+' Nasıl oynanır?','howTo()')+btn('Siparişi bırak','save();home()')+'</div>')}
+// Süre dolunca bölüm başarısız olur: pencere kapatılamaz, oyuncu tekrar dener ya da ana menüye döner
+function fail(a){
+ stopToolSound();a.pointer=null;a.point=null;game=null;save()
+ $('#cursor')?.classList.remove('rub','spraying')
+ sheetLock=true
+ modal('Süre doldu','<div class="failed">'+A('timer')+'<b>Bölümü geçemedin</b><p>Bölüm '+(a.n+1)+' için verilen '+clock(a.target)+' süre içinde halıyı temizleyemedin.</p></div>'+
+  btn(I('rotate-ccw')+' Tekrar oyna','retry('+[a.n,a.d,a.stain,a.fee,a.target].join(',')+')','primary')+btn(I('house')+' Ana menüye dön','leaveFail()','wide'),'sheet-ui sheet-fail',false)
+}
+function retry(n,d,stain,fee,target){sheetLock=false;start(n,d,stain,fee,target)}
+function leaveFail(){sheetLock=false;home()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&game&&!game.waiting){save();pause()}})
 function compare(a){
  const c=$('.hero canvas'),g=c.getContext('2d')

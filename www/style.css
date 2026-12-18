@@ -403,3 +403,11 @@ main.wash.walnut{background-color:#92563f;background-blend-mode:multiply}
 #toast .coin3d.in{width:1.1em;height:1.1em}
 #wheel span i.pl{display:block;font-style:normal;white-space:nowrap}
 #sheet .hint .coin3d.in{margin:0 .25em}
+/* Süre doldu penceresi */
+#sheet.sheet-fail .failed{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:6px 4px 2px}
+#sheet.sheet-fail .failed .art{width:72px;height:72px}
+#sheet.sheet-fail .failed b{font:800 24px B,N,sans-serif;line-height:1.1;color:#b23a26}
+#sheet.sheet-fail .failed p{margin:0;font-size:15px;line-height:1.35;color:#6f645a;font-weight:700}
+#sheet.sheet-fail>button{width:100%;min-height:52px;font-size:18px}
+#sheet.sheet-fail>button.primary{font-size:22px}
+#sheet.sheet-fail>.bar:first-child{justify-content:center;text-align:center}
